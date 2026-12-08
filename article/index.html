@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you teach a weather AI the law of energy conservation? We tried, and kept score honestly</title>
+<link rel="stylesheet" href="../site/doc.css">
+</head>
+<body>
+<header class="top"><div><a href="../index.html">Explorer</a><a href="../paper/index.html">Manuscript</a><a href="../article/index.html" aria-current=page>Article</a><a href="../study/locked_spec.html">Locked specification</a><a href="../guide/index.html">Repository guide</a></div></header>
+<main>
+<h1 id="can-you-teach-a-weather-ai-the-law-of-energy-conservation-we-tried-and-kept-score-honestly">Can you teach a weather AI the law of energy conservation? We tried, and kept score honestly</h1>
+<p><em>A plain-language companion to the study. Every number here comes from the result files in the repository; the technical version is in the <a href="../paper/index.html">manuscript</a>, and the maps and charts are in the <a href="../index.html">interactive explorer</a>.</em></p>
+<hr />
+<p>In the last days of June 2021 a mass of hot air settled over western Canada and the north-western United States and would not move. Temperatures ran several degrees above anything in the record books. Meteorologists call this a heat dome: a ridge of high pressure that parks itself over a continent, pushes air downward, clears the sky and lets the ground bake for days.</p>
+<p>Artificial-intelligence weather models have become very good, very quickly. On an ordinary day the best of them rival the big physics-based forecasting systems. But they share a weakness. They learn from the past, and on the hottest days, the ones that have barely happened before, they tend to play it safe and forecast something cooler than what arrives.</p>
+<p>A popular idea for fixing this is to teach the network some physics. Air cannot warm for no reason; energy has to come from somewhere. If a network were made to balance the atmosphere's energy books, perhaps it would stop hedging when the weather goes somewhere new.</p>
+<p>We set out to test that idea on a small scale, with the rules written down before we looked at the answer.</p>
+<h2 id="the-experiment">The experiment</h2>
+<p>We built four forecasters and gave them the same job: take the state of the lower atmosphere over North America and Eurasia and predict it six hours later, then repeat to reach 24 hours.</p>
+<ul>
+<li><strong>A simple baseline.</strong> No neural network. In practice it says "tomorrow will be much like today".</li>
+<li><strong>A plain neural network.</strong> Learns from data and nothing else.</li>
+<li><strong>A network with a gentle nudge.</strong> The same network, but it loses points in training whenever its forecast breaks the energy budget of a column of air. This is the "physics-informed" approach.</li>
+<li><strong>A network with a hard rule.</strong> The same network again, followed by a correction step that forces the energy budget to balance exactly, every time.</li>
+</ul>
+<p>All were trained on summers from 1990 to 2014 using ERA5, the standard reconstruction of past weather produced by the European weather centre. The summers of 2015 to 2019 were used to make design choices. The summers of 2020 to 2025, which include the 2021 heat dome, were locked away.</p>
+<p>The locking mattered. Before we opened those six summers we wrote down exactly what would count as success, froze the models, and recorded a digital fingerprint of each one so that nothing could be quietly adjusted afterwards. Then we ran the test once.</p>
+<h2 id="first-surprise-the-books-do-not-balance-to-begin-with">First surprise: the books do not balance to begin with</h2>
+<p>Before building anything we checked how well the weather record itself conserves energy. It does not, quite.</p>
+<p>ERA5 is made by blending a weather model with millions of observations. Twice a day the system takes in a fresh batch of observations and corrects itself, and each correction adds or removes a little energy that no physical process put there. In the best case we could construct, about 70 per cent of the day-to-day energy changes at a single location were accounted for. In the coarser, faster dataset that is practical for training, the mismatch was larger still.</p>
+<p>So "obey conservation of energy" turns out to mean something weaker in practice: obey a rough version of the budget that the training data only roughly obey themselves.</p>
+<h2 id="the-result-a-small-win-with-an-asterisk">The result: a small win, with an asterisk</h2>
+<p>On the flat interior plains, on the hottest one per cent of days, the gently nudged network was better than the plain one. Its typical error for the afternoon peak fell from 2.55 to 2.45 °C, and its habit of forecasting too cool shrank from 1.25 to 0.88 °C. On days that broke the 30-year record the improvement was larger, about 0.4 °C.</p>
+<p>That passed the test we had set in advance. But there is an asterisk, and it is a large one.</p>
+<p>Training a neural network involves randomness, so we trained each kind five times. The five plain networks differed from one another, and so did the five nudged ones, by more than the gap between the two groups. The nudged version won in three of the five head-to-head pairings. When we shuffled the ten networks into two random teams every possible way, a gap this large turned up by chance often enough that we cannot rule out luck.</p>
+<p>The network with the hard rule, the one that balanced the books perfectly, was no better than the plain network on hot days.</p>
+<p>Our second prediction failed outright. We had expected the gentle nudge to cope better than the hard rule at the moments when ERA5 corrects itself. For temperature, it did not.</p>
+<h2 id="second-surprise-the-benefit-is-only-at-the-very-top">Second surprise: the benefit is only at the very top</h2>
+<p>We then asked where along the scale from "hot" to "extreme" the nudge helps. On the hottest ten per cent of days the nudged network was slightly worse than the plain one. The two drew level at around the hottest four per cent, and only beyond that did the nudge pull ahead.</p>
+<p>In other words the energy penalty did not make the network better overall. It shifted the network's errors: a little worse on merely hot days, a little better on the rare ones.</p>
+<h2 id="third-surprise-mountains-turn-it-around">Third surprise: mountains turn it around</h2>
+<p>The energy rule was only ever applied over flat land. So we looked at what happened over hills and mountains, where the networks had been trained on the weather but never asked to balance the budget.</p>
+<p>There the advantage reversed. Over high terrain the nudged network was less accurate than the plain one at every level of heat, and in the highest, roughest country it was worse by about 0.2 °C.</p>
+<p>Something else stood out. In the high mountains the simple "tomorrow will be like today" baseline beat all three neural networks at forecasting the temperature near the ground, by a wide margin. Higher in the atmosphere the order flipped and the networks were clearly better. Whatever the networks get wrong over mountains, they get it wrong near the surface.</p>
+<h2 id="why-three-clues">Why? Three clues</h2>
+<p>We ran a set of checks on the finished models, with no further training, to see what was going on inside.</p>
+<p><strong>The energy of the air column is only loosely tied to the temperature where people live.</strong> The energy budget adds up heat and moisture through the whole depth of the atmosphere. The temperature that matters to us is measured two metres above the ground. In the weather record, on extreme days, day-to-day changes in the two were only weakly related over the plains, and unrelated over mountains. A rule about the whole column has little grip on the thin layer at the bottom.</p>
+<p><strong>The network found a loophole.</strong> The budget constrains the sum of heat and moisture. The nudged network did reduce its error in that sum, but it did so without becoming more accurate in either heat or moisture on its own. Its errors in the two simply cancelled each other more often. It satisfied the letter of the rule.</p>
+<p><strong>Mountains are awkward for the way the data are stored.</strong> Weather data are usually filed by pressure level, and over a high mountain some of those levels lie below the ground. The archive fills them with made-up, extrapolated values. We found that the networks lean on those values heavily, far more over mountains than over plains: when we swapped them out, the forecasts moved by 3 °C or more in alpine areas. That makes the handling of the near-surface layer over terrain a leading suspect for the networks' trouble in the mountains.</p>
+<p>It is only a suspect. Swapping the underground values did not change the gap between the nudged and plain networks, so it does not explain why the energy penalty backfires there, and our test cannot say whether a network trained without those values would do better. That needs a new experiment.</p>
+<h2 id="two-heat-domes-up-close">Two heat domes, up close</h2>
+<p>On 11 July 2023, 42 grid cells across the plains of Eurasia broke their records in the same hour. At one point near the Urals the temperature reached 37.3 °C, 3.4 °C above the old record. The plain network forecast 34.7 °C. Both physics-constrained networks forecast 36.2 °C. This is the kind of day on which the nudge earned its small average advantage.</p>
+<p>On 29 June 2021, at the height of the western Canada heat dome, a mountain grid cell on the border of British Columbia and Alberta reached 33.9 °C, 5.7 °C above its record. Here all three networks came within 0.3 °C, and the simple baseline was a degree too cool. Mountains are hard for these networks on average, but a large, well-organised weather system is something they can follow.</p>
+<p>You can open both days, and 46 others, in the <a href="../index.html">explorer</a> and click any grid cell to see what each model forecast and what the diagnostics say about it.</p>
+<h2 id="what-we-would-and-would-not-claim">What we would and would not claim</h2>
+<p>We would say this: adding an energy-budget penalty made a small, real-looking improvement on the most extreme days over flat land, in a test we could not have tuned to. It is the right sign and the size we predicted from earlier years.</p>
+<p>We would not say it is established. The effect is smaller than the luck of the draw in training, it comes at a cost on ordinary hot days, it disappears where the rule was not applied, and forcing the rule exactly did nothing.</p>
+<p>There are honest limits to our test too. We had no graphics processors, so each network got a single pass through the training data on ordinary CPUs and was still improving when we stopped. The strength of the nudge that worked best was the weakest we tried, and we chose not to go back and try weaker ones after seeing where the results were heading. The mountain and "why" analyses were done after the locked test, so they are leads to follow and not confirmed findings.</p>
+<h2 id="what-next">What next</h2>
+<p>The lesson we take is about where to aim. The energy of the whole air column is a long way, physically, from the temperature at head height. A rule that acts closer to the ground, on the exchange of heat between the soil and the lowest layer of air, would be tied much more directly to the thing we are trying to forecast. And over mountains, feeding networks data on levels that follow the terrain, with no made-up values under the ground, is the obvious thing to try.</p>
+<p>Physics can probably help machine-learning forecasts of extreme heat. Our small test suggests it matters a great deal which physics, and where it is applied.</p>
+<hr />
+<p><em>Code, the pre-registered specification, the frozen models and all result tables are in the repository. Weather data: ERA5, Copernicus Climate Change Service.</em></p>
+</main>
+<footer>Rendered from <code>article/article.md</code> by <code>tools/render_docs.py</code>. Data: ERA5, Copernicus Climate Change Service.</footer>
+</body>
+</html>

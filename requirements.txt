@@ -1,0 +1,25 @@
+# Python 3.13.5, Linux, CPU only. These are the versions the study was run with.
+#
+# torch: the study used the CPU build (2.15.0+cpu). To install that build explicitly:
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# The default wheel from PyPI also works; it is larger because it bundles GPU libraries.
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+xarray==2026.12.0
+zarr==3.4.2
+numcodecs==0.17.1
+dask==2026.11.0
+fsspec==2026.9.0
+gcsfs==2026.10.1
+torch==2.15.0
+scikit-learn==1.9.1
+matplotlib==3.11.2
+
+# Conservative regridding of ARCO-ERA5 (regrid_arco_era5.py) uses WeatherBench 2's regridder.
+jax==0.12.1
+jaxlib==0.12.1
+weatherbench2 @ git+https://github.com/google-research/weatherbench2.git@87a0abd2c86cf54471757d9b23e1a53a282f2861
+
+# Only for tools/render_docs.py (Markdown -> HTML reading pages).
+markdown==3.11.4

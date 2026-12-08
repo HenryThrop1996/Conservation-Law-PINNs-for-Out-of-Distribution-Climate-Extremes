@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do energy budgets help neural networks forecast heat domes?</title>
+<link rel="stylesheet" href="../site/doc.css">
+</head>
+<body>
+<header class="top"><div><a href="../index.html">Explorer</a><a href="../paper/index.html">Manuscript</a><a href="../article/index.html">Article</a><a href="../study/locked_spec.html">Locked specification</a><a href="../guide/index.html" aria-current=page>Repository guide</a></div></header>
+<main class="wide">
+<h1 id="do-energy-budgets-help-neural-networks-forecast-heat-domes">Do energy budgets help neural networks forecast heat domes?</h1>
+<p>A small, pre-registered ERA5 experiment. Four regional forecast models, one of them physics-informed with a column-energy penalty and one with exact budget closure, were trained on May–September 1990–2014, selected on 2015–2019, frozen and hashed, and evaluated once on 2020–2025. Follow-up analyses look at where along the temperature distribution the constraint helps, whether it carries over to mountains, and why.</p>
+<p>This repository holds the code, the locked specification, the 16 frozen models, every result table and figure, an interactive explorer, a draft manuscript and a plain-language article. It does not hold the ERA5 data, which are public and are re-downloaded by the scripts.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Interactive explorer</strong></td>
+<td><a href="../index.html"><code>index.html</code></a>: open it from disk, or serve it with GitHub Pages (instructions below)</td>
+</tr>
+<tr>
+<td><strong>Manuscript (draft)</strong></td>
+<td><a href="../paper/index.html"><code>paper/manuscript.md</code></a></td>
+</tr>
+<tr>
+<td><strong>Plain-language article</strong></td>
+<td><a href="../article/index.html"><code>article/article.md</code></a></td>
+</tr>
+<tr>
+<td><strong>Pre-registration</strong></td>
+<td><a href="../study/locked_spec.html"><code>study/locked_spec.md</code></a>: specification, amendment log, freeze and unblinding record</td>
+</tr>
+<tr>
+<td><strong>Blind-test report</strong></td>
+<td><a href="../study/outputs/blind_test_report.md"><code>study/outputs/blind_test_report.md</code></a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-was-found">What was found</h2>
+<p>24-hour forecasts of the daily peak 2 m temperature, low-relief plains, days at or above the local 99th percentile, May–September 2020–2025. Networks: mean ± standard deviation over five training seeds.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Peak bias (K)</th>
+<th>Tail RMSE (K)</th>
+<th>RMSE on record days (K)</th>
+<th>Budget residual, cross-window 6-h steps (W m⁻²)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linear dynamics baseline</td>
+<td>−1.82</td>
+<td>2.97</td>
+<td>3.57</td>
+<td>324</td>
+</tr>
+<tr>
+<td>Unconstrained network</td>
+<td>−1.25 ± 0.29</td>
+<td>2.55 ± 0.14</td>
+<td>2.78 ± 0.24</td>
+<td>160</td>
+</tr>
+<tr>
+<td>Soft-PINN (budget penalty, λ = 0.01)</td>
+<td>−0.88 ± 0.49</td>
+<td>2.45 ± 0.20</td>
+<td>2.38 ± 0.31</td>
+<td>88</td>
+</tr>
+<tr>
+<td>Hard-Constrained network (exact closure)</td>
+<td>−0.95 ± 0.72</td>
+<td>2.56 ± 0.12</td>
+<td>2.64 ± 0.31</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Hypothesis 1</strong> (the soft energy penalty reduces peak-heat bias and tail RMSE on unseen extremes) <strong>met its locked criterion</strong>: tail RMSE −0.10 K (95 % interval over days −0.14 to −0.05), absolute bias −0.36 K. <strong>It is not robust to training randomness</strong>: lower in 3 of 5 paired seeds, seed-paired interval −0.45 to +0.25 K.</li>
+<li><strong>Hypothesis 2</strong> (a soft penalty beats exact closure across ERA5's assimilation-window jumps) <strong>was not supported</strong> for 2 m temperature.</li>
+<li>Exact budget closure gave no benefit on extremes.</li>
+<li>Exploratory, after the test: the Soft-PINN advantage exists only above about the 96th percentile and <strong>reverses over high-relief terrain</strong> (+0.10 K at the 99th percentile; +0.21 K in alpine cells), where the constraint was never applied.</li>
+<li>Exploratory: in ERA5 the 24-hour change of 2 m temperature on extreme days is only weakly related to the change of column enthalpy (r = 0.16 over plains, 0.01 in alpine cells). Over alpine terrain a persistence-like baseline beats all three networks at 2 m, while the networks are better on every pressure level. The networks depend strongly on the extrapolated below-ground values on pressure levels; this makes the near-surface representation over terrain a candidate cause of their alpine deficit, not an established one.</li>
+</ul>
+<h3 id="read-these-limits-before-quoting-any-number">Read these limits before quoting any number</h3>
+<ol>
+<li><strong>One training pass on CPU.</strong> No GPU was available. Each network saw the training set once (1,908 steps of batch 16) and validation loss was still falling. Rankings may change with longer training.</li>
+<li><strong>The penalty weight is at the edge of its grid.</strong> λ = 0.01 was the smallest of {0.01, 0.03, 0.1, 0.3, 1} and the grid was deliberately not extended.</li>
+<li><strong>Five seeds.</strong> The seed-to-seed spread of tail RMSE (0.12–0.20 K) is larger than the Hypothesis 1 effect.</li>
+<li><strong>Everything after the blind test is exploratory.</strong> The threshold sweep, the terrain analysis and the diagnostics were run on 2020–2025 after unblinding. That period is no longer blind; nothing should be tuned against it.</li>
+<li><strong>High-relief cells were inside the networks' data loss.</strong> They were outside the budget penalty, the projection, model selection and hypothesis evaluation only. The terrain result tests whether a constraint applied over plains carries over, not generalisation to unseen terrain.</li>
+<li><strong>Attribution</strong> was done for the 24-hour 2 m temperature forecast with respect to the initial state. Attribution of the networks' predicted energy flux, and of geopotential, was not done.</li>
+</ol>
+<h2 id="repository-layout">Repository layout</h2>
+<pre><code>index.html               interactive explorer (GitHub Pages entry point)
+site/                    explorer code and data: app.js, style.css, doc.css, data/data.js
+paper/                   manuscript.md, its rendered index.html, figures/
+article/                 article.md and its rendered index.html
+guide/                   this README rendered for the site
+tools/render_docs.py     Markdown -&gt; HTML for the four reading pages
+requirements.txt         pinned Python environment
+.nojekyll                tells GitHub Pages to serve the files as they are
+study/
+  locked_spec.md         FINAL specification, amendment log (section 13), freeze record (14),
+                         exploratory addenda (15, 16), as-built dataset (appendix A)
+  step0_budget_audit.py  Stage 0: ERA5 budget closure at 0.25/0.5 degrees
+  step1_wb2_audit.py     Stage 1: audit of the WeatherBench 2 1.5 degree stores
+  build_dataset.py       training/validation dataset (May-Sep 1979-2019), masks, budget terms
+  phase1_lib.py          data access, discrete budget, projection, models, evaluation
+  phase1_check.py        one-batch checks run before training
+  phase1_train.py        baseline fit, architecture comparison, 35 trainings
+  phase1_summary.py      validation summary and choice of the penalty weight
+  phase1_verify_closure.py   post-projection budget closure of the trained Hard-Constrained networks
+  regrid_arco_era5.py    ARCO-ERA5 0.25 degrees -&gt; 1.5 degrees for 2015-2019 (gate) and 2020-2025 (test)
+  blind_eval.py          freeze, hash check, evaluation of the 16 frozen models
+  blind_report.py        Stage 1 gate and blind-test summary
+  mountain_ood.py, mountain_report.py     threshold sweep and high-relief analysis
+  interp_diag.py, interp_report.py        below-ground treatment, integrated gradients, error profiles
+  build_site_data.py     writes site/data/data.js from the saved forecasts
+  verify_frozen.py       checks shipped files against the freeze record (standard library only)
+  smoke_test.py          loads and runs all 16 frozen models without any ERA5 data
+  *.sh                   resumable drivers for the long stages
+  checkpoints/           38 model files: the 16 frozen models, plus the other penalty weights
+                         and the two architecture-comparison runs (204 MB)
+  outputs/               result tables (CSV/JSON), logs, reports, figures, frozen_manifest.json
+  data/phase1/           small derived files the models need (78 MB), see below
+</code></pre>
+<h3 id="the-models">The models</h3>
+<p><code>study/checkpoints/</code> holds PyTorch files. The 16 frozen models are <code>i_linear</code>, <code>ii_unconstrained_s0..4</code>, <code>iii_soft_lam0.01_s0..4</code> and <code>iv_hard_s0..4</code>. The remaining 22 files are the Soft-PINN runs at the four rejected penalty weights and the two architecture-comparison runs; they are kept so the validation table can be reproduced.</p>
+<p><code>study/data/phase1/</code> holds what the models need besides weights. These are derived statistics and static fields, not ERA5 time series:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>norm.npz</code></td>
+<td>channel means and standard deviations used to normalise inputs and outputs</td>
+</tr>
+<tr>
+<td><code>{region}_static.npz</code></td>
+<td>grid, masks, static input fields, time and insolation features, 4.5° block operators, validation thresholds</td>
+</tr>
+<tr>
+<td><code>{region}_thresholds_1990_2019.npz</code></td>
+<td>per-cell 99th percentile and record of the daily peak, the test-period reference</td>
+</tr>
+<tr>
+<td><code>{region}_mountain.npz</code></td>
+<td>high-relief classes, 90th–99th percentile thresholds, terrain block operators</td>
+</tr>
+<tr>
+<td><code>{region}_trainstats.npz</code></td>
+<td>1990–2014 mean state by hour and month (attribution baseline) and per-cell standard deviation</td>
+</tr>
+<tr>
+<td><code>meta.json</code></td>
+<td>grid sizes, years, count of soil-water values clipped at zero</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="quick-checks-no-era5-data-a-few-minutes">Quick checks (no ERA5 data, a few minutes)</h2>
+<pre><code class="language-bash">python -m venv .venv
+.venv/bin/pip install -r requirements.txt          # CPU build of PyTorch; see the note in the file
+
+python study/verify_frozen.py                      # 23 frozen files against the freeze record
+.venv/bin/python study/smoke_test.py               # loads and steps all 16 frozen models
+</code></pre>
+<p><code>verify_frozen.py</code> needs only the standard library. <code>smoke_test.py</code> advances a climatological mean state by one 6-hour step with every frozen model and checks that the Hard-Constrained network closes the block budget (to about 10⁻¹¹ W m⁻²). Its numbers are not forecast scores. Both were run from this packaged layout and passed.</p>
+<p>To view the explorer locally, open <code>index.html</code> in a browser. It needs no server and no network: the data are loaded from <code>site/data/data.js</code>.</p>
+<h2 id="reproducing-the-study">Reproducing the study</h2>
+<h3 id="environment">Environment</h3>
+<p>Python 3.13.5 on Linux, CPU only. <code>requirements.txt</code> pins the versions used:</p>
+<pre><code>numpy 2.5.5 · scipy 1.18.1 · pandas 3.1.2 · xarray 2026.12.0 · zarr 3.4.2 · numcodecs 0.17.1
+dask 2026.11.0 · fsspec 2026.9.0 · gcsfs 2026.10.1 · torch 2.15.0 (CPU) · scikit-learn 1.9.1
+matplotlib 3.11.2 · jax 0.12.1 · jaxlib 0.12.1 · weatherbench2 at commit 87a0abd · markdown 3.11.4
+</code></pre>
+<p>The driver scripts call <code>.venv/bin/python</code> from inside <code>study/</code>. Either create the environment there (<code>cd study &amp;&amp; python -m venv .venv &amp;&amp; .venv/bin/pip install -r ../requirements.txt</code>) or link it (<code>ln -s ../.venv study/.venv</code>).</p>
+<h3 id="data-sources-and-what-they-cost">Data sources and what they cost</h3>
+<p>All data are read anonymously from public Google Cloud buckets. Nothing needs an account.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Source</th>
+<th>Transfer</th>
+<th>On disk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stage 0 audit</td>
+<td><code>gs://gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3</code></td>
+<td>75 GB</td>
+<td>cache only</td>
+</tr>
+<tr>
+<td>Training and validation set, 1979–2019</td>
+<td>WeatherBench 2 ERA5 at 1.5° (6-hourly and hourly stores)</td>
+<td>255 GB</td>
+<td>20 GB</td>
+</tr>
+<tr>
+<td>Stage 1 gate, 2015–2019 regridded</td>
+<td>ARCO-ERA5 0.25° hourly</td>
+<td>2.07 TB</td>
+<td>small</td>
+</tr>
+<tr>
+<td>Blind test, 2020–2025 regridded</td>
+<td>ARCO-ERA5 0.25° hourly</td>
+<td>2.48 TB</td>
+<td>small</td>
+</tr>
+</tbody>
+</table></div>
+<p>The ARCO-ERA5 archive stores one global field per hourly chunk, so a regional subset still transfers whole global fields; that is why the test seasons cost terabytes. WeatherBench 2 ends in January 2023, which is why all six test seasons come from ARCO-ERA5 through one regridding path (specification amendment A7).</p>
+<p>The training memmaps built by <code>phase1_lib.prep()</code> take a further 16.5 GB.</p>
+<h3 id="order-of-commands">Order of commands</h3>
+<p>Run from inside <code>study/</code>. Every long stage is resumable: rerun the same command after an interruption.</p>
+<pre><code class="language-bash"># Stage 0 and 1: audits (optional; their outputs are in outputs/)
+.venv/bin/python step0_budget_audit.py
+.venv/bin/python step1_wb2_audit.py
+
+# Dataset: data/wb2_era5_1p5deg_MJJAS_1979_2019.zarr, then quality checks
+.venv/bin/python build_dataset.py
+
+# Training memmaps (16.5 GB). force=True is needed because data/phase1/meta.json is shipped
+.venv/bin/python -c &quot;import phase1_lib as L; L.prep(force=True)&quot;
+
+# Phase 1: checks, then baseline, architecture comparison, 35 trainings, validation summary
+.venv/bin/python phase1_check.py
+./phase1_run_all.sh
+.venv/bin/python phase1_verify_closure.py
+
+# Freeze, Stage 1 gate (reads nothing after 2019), Stage 2 blind test
+.venv/bin/python blind_eval.py --freeze
+./blind_stage1.sh
+./blind_stage2.sh
+
+# Exploratory: thresholds and terrain
+.venv/bin/python mountain_ood.py --stage prep
+.venv/bin/python mountain_ood.py --stage physics
+.venv/bin/python mountain_ood.py --stage eval
+.venv/bin/python mountain_ood.py --stage report
+
+# Exploratory: diagnostics
+.venv/bin/python interp_diag.py --stage prep
+./interp_run.sh
+.venv/bin/python interp_diag.py --stage report
+
+# Explorer data and reading pages
+.venv/bin/python build_site_data.py
+.venv/bin/python ../tools/render_docs.py
+</code></pre>
+<p>Wall time on the machine used (CPU only): dataset build 17 minutes; the 34 main trainings 200 minutes with six parallel workers; evaluation of the 16 models on 2020–2025 35 minutes with five workers. The two regridding stages are limited by download speed.</p>
+<h3 id="reproducibility-notes">Reproducibility notes</h3>
+<ul>
+<li><strong>Two ways to reproduce.</strong> <em>Evaluation of the frozen models</em>: keep <code>checkpoints/</code>, <code>data/phase1/*.npz</code> and <code>outputs/frozen_manifest.json</code>, rebuild the data, and run from <code>blind_stage1.sh</code> onward. <code>blind_eval.py</code> checks each model's hash before it runs and refuses a changed file. <em>A fresh study</em>: training skips any model whose checkpoint already exists and <code>--freeze</code> never overwrites a manifest, so to retrain, work in a copy and remove <code>checkpoints/</code>, <code>outputs/frozen_manifest.json</code> and the files in <code>outputs/</code>. A retrained model is a new model, not a reproduction of a frozen one.</li>
+<li><strong>Rebuilding the support files.</strong> <code>phase1_lib.prep(force=True)</code> builds the memmaps and also rewrites <code>norm.npz</code> and <code>*_static.npz</code> from the dataset. <code>prep()</code> without <code>force</code> returns immediately when <code>data/phase1/meta.json</code> exists, which it does in this repository, so the first build must use <code>force=True</code>. The rewritten files should be identical to the shipped ones; this has not been tested, so run <code>verify_frozen.py</code> afterwards. If it reports a mismatch, restore the shipped files from git before evaluating the frozen models.</li>
+<li><strong>Seeds.</strong> Each network's seed fixes its initial weights and batch order. Bit-identical retraining across machines and thread counts is not expected; agreement should be judged against the seed-to-seed spread reported above.</li>
+<li><strong>The blind test is single-shot by construction.</strong> Evaluation outputs are never overwritten, and the test period is refused unless the Stage 1 gate file records a pass.</li>
+<li><strong>What has been re-run from this packaged layout:</strong> the hash check, the smoke test, the rendering of the reading pages, and the explorer in headless Chromium. <strong>What has not:</strong> the from-scratch pipeline (downloads, training, evaluation) has not been executed again from this directory. The scripts are the ones that produced the results, moved into <code>study/</code>; all of their paths are relative to their own location.</li>
+<li><strong>Not shipped, regenerated by the scripts:</strong> the ERA5 stores and memmaps (<code>data/</code>), the download caches (<code>cache/</code>), and the per-model forecast arrays (<code>outputs/phase1_runs</code>, <code>outputs/runs_*</code>, about 4 GB). <code>build_site_data.py</code> and the report stages need those arrays; the tables and figures they produced are in <code>outputs/</code>, and the explorer's data file is in <code>site/data/</code>.</li>
+<li><strong>Code hashes.</strong> The freeze record also stores the hashes of five code files as they were at the freeze; <code>verify_frozen.py</code> reports that they are unchanged.</li>
+</ul>
+<h2 id="putting-it-on-github-and-github-pages">Putting it on GitHub and GitHub Pages</h2>
+<p>The repository is about 290 MB. The largest file is <code>study/checkpoints/i_linear.pt</code> at 73 MB. GitHub accepts files up to 100 MB and prints a warning above 50 MB, so one warning on the first push is expected and harmless.</p>
+<h3 id="1-create-the-repository">1. Create the repository</h3>
+<p>On github.com choose <strong>New repository</strong>. Give it a name (for example <code>heatdome-pinn</code>). Do <strong>not</strong> add a README, a <code>.gitignore</code> or a licence there; the repository must start empty.</p>
+<p>GitHub Pages on a free account requires the repository to be <strong>public</strong>.</p>
+<h3 id="2-push-the-files">2. Push the files</h3>
+<pre><code class="language-bash">unzip heatdome-pinn.zip
+cd heatdome-pinn
+
+git init -b main
+git add .
+git commit -m &quot;Heat-dome PINN study: code, frozen models, results, explorer, manuscript&quot;
+git remote add origin https://github.com/&lt;your-user&gt;/&lt;your-repo&gt;.git
+git push -u origin main
+</code></pre>
+<p>If the push stalls on a slow connection, raise git's buffer once and push again: <code>git config http.postBuffer 524288000</code>.</p>
+<p><em>Optional, Git LFS.</em> If you prefer to keep the model files out of normal git history, run this <strong>before</strong> <code>git add .</code>:</p>
+<pre><code class="language-bash">git lfs install
+git lfs track &quot;study/checkpoints/*.pt&quot;
+git add .gitattributes
+</code></pre>
+<p>GitHub Pages does not serve LFS files, which does not matter here because the explorer never loads a checkpoint. LFS storage and bandwidth are metered separately by GitHub.</p>
+<h3 id="3-turn-on-github-pages">3. Turn on GitHub Pages</h3>
+<ol>
+<li>Open the repository on github.com and go to <strong>Settings → Pages</strong>.</li>
+<li>Under <strong>Build and deployment</strong>, set <strong>Source</strong> to <strong>Deploy from a branch</strong>.</li>
+<li>Set <strong>Branch</strong> to <code>main</code> and the folder to <code>/ (root)</code>, then <strong>Save</strong>.</li>
+<li>Wait a minute or two. The <strong>Actions</strong> tab shows a "pages build and deployment" run; when it is green, the site is at</li>
+</ol>
+<p><code>https://&lt;your-user&gt;.github.io/&lt;your-repo&gt;/</code></p>
+<p>The empty <code>.nojekyll</code> file at the root tells Pages to publish the files unchanged, with no Jekyll build. Keep it.</p>
+<h3 id="4-check-the-deployment">4. Check the deployment</h3>
+<ul>
+<li>The explorer loads and shows a map; no red error banner appears at the top.</li>
+<li>Choosing a day and clicking a grid cell fills the panel on the right.</li>
+<li><strong>Read more</strong> at the bottom opens the manuscript, the article, the specification and this guide.</li>
+</ul>
+<p>If the page is blank, hard-refresh (the data file is 2.8 MB and may be cached from an earlier attempt) and check that <code>site/data/data.js</code> is in the repository.</p>
+<h3 id="5-updating">5. Updating</h3>
+<p>Edit the Markdown sources, re-render, commit and push; Pages redeploys on every push to <code>main</code>.</p>
+<pre><code class="language-bash">python tools/render_docs.py        # needs: pip install markdown
+git add -A &amp;&amp; git commit -m &quot;Update text&quot; &amp;&amp; git push
+</code></pre>
+<h3 id="before-making-it-public">Before making it public</h3>
+<ul>
+<li><strong>Add a licence.</strong> None has been chosen; without one, others may not legally reuse the code or weights. Choose one for the code and state the terms for the model weights.</li>
+<li><strong>Add authors</strong> to the manuscript, and a citation entry once there is something to cite.</li>
+<li><strong>Check the references</strong> in the manuscript against the publishers' records.</li>
+<li>ERA5 is produced by the Copernicus Climate Change Service and its licence asks for attribution; the manuscript, the article and the site footer carry it.</li>
+</ul>
+<h2 id="data-acknowledgement">Data acknowledgement</h2>
+<p>Contains modified Copernicus Climate Change Service information (ERA5; Hersbach et al., 2020). Neither the European Commission nor ECMWF is responsible for any use made of it. The analysis-ready archives are ARCO-ERA5 (Google Research) and WeatherBench 2 (Rasp et al., 2024).</p>
+</main>
+<footer>Rendered from <code>README.md</code> by <code>tools/render_docs.py</code>. Data: ERA5, Copernicus Climate Change Service.</footer>
+</body>
+</html>

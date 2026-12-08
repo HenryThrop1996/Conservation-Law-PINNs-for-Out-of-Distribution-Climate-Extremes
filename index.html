@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do energy budgets help neural networks forecast heat domes? An explorer</title>
+<meta name="description" content="Interactive explorer for a pre-registered ERA5 test of physics-informed neural networks on 2020–2025 heat domes: maps, per-cell diagnostics and charts for every stage of the study.">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <strong>Heat domes and energy budgets</strong>
+  <nav aria-label="Sections">
+    <a href="#explorer">Heat-dome explorer</a><a href="#audit">Budget audit</a><a href="#data">Training data</a><a href="#validation">Validation</a>
+    <a href="#test">Blind test</a><a href="#tail">Tail and terrain</a><a href="#physics">Physics over terrain</a><a href="#why">Diagnostics</a><a href="#casesec">Case studies</a><a href="#read">Read more</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark theme">Light / dark</button>
+</div></header>
+<main class="wrap">
+  <h1>Do energy budgets help neural networks forecast heat domes?</h1>
+  <p class="lede">A pre-registered test on ERA5. Four forecast models were trained on May–September 1990–2014, frozen, and evaluated once on 2020–2025. A network with a soft column-energy penalty was slightly better than an unconstrained one on the most extreme days over plains, but the gain is smaller than the spread between training seeds, appears only above about the 96th percentile, and reverses over mountains.</p>
+  <div class="kpis" id="kpis"></div>
+  <p class="note">Everything on this page comes from the frozen models' saved forecasts and result tables. Nothing is retrained in the browser. The threshold, terrain and diagnostic analyses were run after the blind test and are exploratory.</p>
+
+  <h2 id="explorer">Heat-dome explorer</h2>
+  <p class="note">The 24 days in each region with the most grid cells at or above their 99th-percentile daily peak. Choose a day and a layer, then click a cell.</p>
+  <div class="filters">
+    <label>Region <select id="f-reg"></select></label>
+    <label>Day <select id="f-day"></select></label>
+    <label>Layer <select id="f-layer"></select></label>
+    <span id="casebtns" style="display:inline-flex;gap:8px;flex-wrap:wrap"></span>
+  </div>
+  <div class="explorer">
+    <div id="mapcard"></div>
+    <figure class="card panel" id="panel" aria-live="polite"></figure>
+  </div>
+
+  <h2 id="audit">Stage 0 · How tightly does ERA5 close its own energy budget?</h2>
+  <p class="note">Before any model was built, the column energy budget was written nine ways and tested on three pre-2020 heat domes. The answer set what a "physics constraint" could reasonably demand.</p>
+  <div class="filters"><label>Averaging scale <select id="f-s0"></select></label></div>
+  <div class="cards" id="s0"></div>
+
+  <h2 id="data">Stage 1 · Can a coarse, fast dataset carry the budget?</h2>
+  <p class="note">The training set is the WeatherBench 2 version of ERA5 at 1.5° and 6-hourly. It has no archived column integrals, so the budget must be rebuilt from snapshots.</p>
+  <div class="filters"><label>Interval <select id="f-s1"></select></label></div>
+  <div class="cards" id="s1"></div>
+
+  <h2 id="validation">Stage 2 · Training, validation and the penalty weight</h2>
+  <p class="note">Three networks share one architecture and five seeds: unconstrained, a soft budget penalty, and a hard projection that closes the budget exactly. The penalty weight was chosen on 2015–2019 before the test data were read.</p>
+  <div class="cards" id="s2"></div>
+
+  <h2 id="test">Stage 3 · The blind test, 2020–2025</h2>
+  <p class="note">The 16 frozen models were evaluated once. Hypothesis 1 (the soft penalty helps on unseen extremes) met its locked criterion but is not robust across seeds. Hypothesis 2 (a soft penalty beats exact closure across ERA5's assimilation jumps) was not supported for 2 m temperature.</p>
+  <div class="filters"><label>Score <select id="f-s3"></select></label></div>
+  <div class="cards" id="s3"></div>
+
+  <h2 id="tail">Stage 4 · From hot to extreme, and from plains to mountains</h2>
+  <p class="note">High-relief cells were inside the networks' data loss but outside the budget penalty, the projection and all model selection, so this tests whether a constraint applied over plains carries over.</p>
+  <div class="filters"><label>Terrain <select id="f-s4t"></select></label><label>Score <select id="f-s4m"></select></label></div>
+  <div class="cards" id="s4"></div>
+
+  <h2 id="physics">Stage 5 · The physics over terrain</h2>
+  <div class="filters"><label>Scale <select id="f-s5s"></select></label><label>Interval <select id="f-s5w"></select></label></div>
+  <div class="cards" id="s5"></div>
+
+  <h2 id="why">Stage 6 · Why: three diagnostics on the frozen models</h2>
+  <p class="note">Inference only. The filters scope the three charts; the two tables below them are fixed at days ≥ P99.</p>
+  <div class="filters"><label>Terrain <select id="f-s6t"></select></label><label>Days <select id="f-s6q"></select></label><label><select id="f-s6a" aria-label="Attribution measure"></select></label><label><select id="f-s6p" aria-label="Profile measure"></select></label></div>
+  <div class="cards" id="s6"></div>
+
+  <h2 id="casesec">Two heat-dome case studies</h2>
+  <p class="note">Chosen by rule: the hour with the most record-breaking cells over plains and over alpine terrain. The alpine case is the late-June 2021 heat dome over western Canada.</p>
+  <div class="cases" id="cases"></div>
+
+  <h2 id="read">Read more</h2>
+  <p class="note"><a href="paper/index.html">The scientific manuscript</a> · <a href="article/index.html">A plain-language article</a> · <a href="study/locked_spec.html">The locked specification and amendment log</a> · <a href="guide/index.html">Repository guide and reproduction notes</a></p>
+  <footer>Data: ERA5 (Copernicus Climate Change Service) via ARCO-ERA5 and WeatherBench 2. Limits to keep in mind: each network had one training pass on CPU; the penalty weight sits at the edge of its grid; five seeds; the post-test analyses are exploratory.</footer>
+</main>
+<script src="site/data/data.js"></script>
+<script src="site/app.js"></script>
+</body>
+</html>
